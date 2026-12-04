@@ -1,0 +1,20 @@
+{% extends 'layout.html' %}
+{% block title %}经费申请{% endblock %}
+{% block page_title %}经费申请{% endblock %}
+{% block page_sub %}提交后由馆长审批，审批通过后可标记支付{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:760px">
+    <div class="card-head"><h3>新建经费申请</h3><span class="spacer"></span><a class="btn sm ghost" href="/order/list/">返回</a></div>
+    <form method="post" style="padding:22px">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="message error" style="margin-bottom:16px"><svg><use href="#i-x"/></svg><span>{{ form.non_field_errors|join:'；' }}</span></div>
+        {% endif %}
+        <div class="form-grid">
+            {% for field in form %}{% include '_field.html' with field=field %}{% endfor %}
+        </div>
+        <div class="form-actions"><button class="btn" type="submit">提交申请</button><a class="btn ghost" href="/order/list/">取消</a></div>
+    </form>
+</div>
+{% endblock %}

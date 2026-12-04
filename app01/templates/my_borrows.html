@@ -1,0 +1,85 @@
+{% extends 'layout.html' %}
+{% block title %}我的借阅{% endblock %}
+{% block page_title %}我的借阅{% endblock %}
+{% block page_sub %}额度 {{ request.user.quota_limit }} 册 · 借期 {{ request.user.loan_days }} 天{% endblock %}
+
+{% block content %}
+<div class="grid grid-2" style="align-items:start">
+    <div class="card">
+        <div class="card-head">
+            <h3>在借图书</h3><span class="spacer"></span>
+            <span class="badge badge-info">{{ current|length }} / {{ request.user.quota_limit }} 册</span>
+        </div>
+        {% if current %}
+        <div class="table-wrap">
+            <table class="data">
+                <thead><tr><th>图书</th><th>应还</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>
+                {% for r in current %}
+                <tr>
+                    <td><div class="cell-main"><strong>{{ r.book.title }}</strong><small>{{ r.borrow_date }} 借出</small></div></td>
+                    <td><span class="due {% if r.display_status == 'overdue' %}over{% endif %}">{{ r.due_date }}</span></td>
+                    <td>{{ r|borrow_badge }}{% if r.overdue_days %}<small style="display:block;color:#b4453c">逾期 {{ r.overdue_days }} 天</small>{% endif %}</td>
+                    <td style="text-align:right">
+                        {% if request.user|has_perm:'borrow_my' %}
+                        <form method="post" action="/borrow/renew/{{ r.id }}/" data-confirm="确认续借《{{ r.book.title }}》？">
+                            {% csrf_token %}
+                            <button class="btn xs ghost" type="submit" {% if r.renew_count >= max_renew or r.overdue_days %}disabled{% endif %}>
+                                {% if r.renew_count >= max_renew %}已续借{% else %}续借{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty">
+            <div class="icon"><svg><use href="#i-book"/></svg></div>
+            <h4>目前没有在借图书</h4>
+            <p>你还能借 {{ request.user.borrowable_count }} 册</p>
+            <p style="margin-top:12px"><a class="btn sm" href="/book/list/">浏览馆藏</a></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="card card-pad">
+            <div style="display:flex;gap:16px;align-items:center">
+                <span class="avatar lg gold">{{ request.user.display_name|slice:':1' }}</span>
+                <div style="flex:1">
+                    <div style="font-size:16px;font-weight:650">{{ request.user.display_name }}</div>
+                    <div style="font-size:12px;color:#6c7e78">{{ request.user.role_names }}</div>
+                </div>
+                <a class="btn sm ghost" href="/profile/">编辑资料</a>
+            </div>
+            <div class="kv-list" style="padding:8px 0 0">
+                <div class="item"><span>可借额度</span><b>{{ request.user.quota_limit }} 册</b></div>
+                <div class="item"><span>当前在借</span><b>{{ request.user.current_borrow_count }} 册</b></div>
+                <div class="item"><span>借阅天数</span><b>{{ request.user.loan_days }} 天</b></div>
+                <div class="item"><span>所在城市</span><b>{{ request.user.city.name|default:'未填写' }}</b></div>
+                <div class="item"><span>逾期罚金</span><b style="color:#b4453c">{{ fine_total|money }} 元</b></div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+            <div class="card-head"><h3>历史借阅</h3><span class="spacer"></span><span class="sub">最近 12 条</span></div>
+            {% if history %}
+            {% for r in history %}
+            <div class="hot-item">
+                <div class="info">
+                    <strong>{{ r.book.title }}</strong>
+                    <small>{{ r.borrow_date }} → {{ r.return_date }}</small>
+                </div>
+                <span class="badge badge-muted">已归还</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty" style="padding:34px 20px"><p>还没有归还记录</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

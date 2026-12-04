@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+db.sqlite3
+media/uploads/
+media/covers/
+media/avatars/
+static_collected/
+.idea/
+.venv/

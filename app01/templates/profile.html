@@ -1,0 +1,60 @@
+{% extends 'layout.html' %}
+{% block title %}个人资料{% endblock %}
+{% block page_title %}个人资料{% endblock %}
+{% block page_sub %}完善城市与联系方式，方便馆员联系{% endblock %}
+
+{% block content %}
+<div class="profile-head">
+    <span class="avatar lg">{% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.display_name|slice:':1' }}{% endif %}</span>
+    <div style="flex:1">
+        <h3>{{ request.user.display_name }}</h3>
+        <p>{{ request.user.username }} · {{ request.user.role_names }}</p>
+        <div class="pills">
+            <span>可借 {{ request.user.quota_limit }} 册</span>
+            <span>借期 {{ request.user.loan_days }} 天</span>
+            <span>{{ request.user.city.name|default:'未填写城市' }}</span>
+            {% if request.user.is_manager %}<span>管理人员</span>{% endif %}
+        </div>
+    </div>
+    <div style="text-align:right">
+        <div style="font-size:11.5px;color:#a9c7bd">在借 / 额度</div>
+        <div style="font-size:20px;font-weight:650">{{ request.user.current_borrow_count }} / {{ request.user.quota_limit }}</div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+    <div class="card">
+        <div class="card-head"><h3>编辑资料</h3></div>
+        <form method="post" enctype="multipart/form-data" style="padding:22px">
+            {% csrf_token %}
+            <div class="form-grid">
+                {% for field in form %}{% include '_field.html' with field=field %}{% endfor %}
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">保存资料</button><a class="btn ghost" href="/index/">返回</a></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3>我的权限</h3><span class="spacer"></span>
+            {% if request.user.is_manager %}<a class="btn xs ghost" href="/role/list/">角色总览</a>{% endif %}
+        </div>
+        <div style="padding:16px 22px">
+            {% for r in request.user.roles.all %}
+            <div style="margin-bottom:14px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:6px">{{ r.name }}</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                    {% regroup r.permissions.all by group as groups %}
+                    {% for g in groups %}
+                        <span class="tag">{{ g.grouper }} · {{ g.list|length }} 项</span>
+                    {% empty %}
+                        <span style="color:#93a39d;font-size:12px">超级管理员拥有全部权限</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <p style="color:#93a39d;font-size:12.5px">未分配角色，请联系馆长</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

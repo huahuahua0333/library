@@ -1,0 +1,48 @@
+{% extends 'layout.html' %}
+{% block title %}城市列表{% endblock %}
+{% block page_title %}城市列表{% endblock %}
+{% block page_sub %}读者来自哪里 · 用于用户管理与地域分布{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="toolbar">
+        <div style="font-size:12.5px;color:#6c7e78">共 {{ rows|length }} 个城市</div>
+        <span style="flex:1"></span>
+        {% if can_edit %}
+        <a class="btn sm" href="/city/add/"><svg><use href="#i-plus"/></svg>新增城市</a>
+        {% endif %}
+    </div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>城市</th><th>所属省份</th><th>行政区划代码</th><th class="numeric">读者数</th><th>排序</th>{% if can_edit %}<th style="text-align:right">操作</th>{% endif %}</tr></thead>
+            <tbody>
+            {% for c in rows %}
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:11px">
+                        <span class="city-flag">{{ c.name|slice:':1' }}</span>
+                        <div class="cell-main"><strong>{{ c.name }}</strong><small>ID {{ c.id }}</small></div>
+                    </div>
+                </td>
+                <td>{{ c.province|default:'—' }}</td>
+                <td style="font-variant-numeric:tabular-nums">{{ c.code|default:'—' }}</td>
+                <td class="numeric">{{ c.user_count }}</td>
+                <td>{{ c.sort }}</td>
+                {% if can_edit %}
+                <td>
+                    <div class="row-actions" style="justify-content:flex-end">
+                        <a class="btn xs ghost" href="/city/edit/{{ c.id }}/">编辑</a>
+                        <form method="post" action="/city/del/{{ c.id }}/" data-confirm="确认删除城市「{{ c.name }}」？">
+                            {% csrf_token %}
+                            <button class="btn xs danger-soft" type="submit">删除</button>
+                        </form>
+                    </div>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

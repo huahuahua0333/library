@@ -1,0 +1,65 @@
+{% extends 'layout.html' %}
+{% block title %}图书管理{% endblock %}
+{% block page_title %}图书管理{% endblock %}
+{% block page_sub %}共 {{ total }} 种馆藏{% endblock %}
+
+{% block content %}
+<div class="card">
+    <form class="toolbar" method="get" action="/book/list/">
+        <div class="search">
+            <svg><use href="#i-search"/></svg>
+            <input class="input" type="text" name="q" value="{{ q }}" placeholder="书名 / 作者 / ISBN / 出版社">
+        </div>
+        <select class="select" name="category">
+            <option value="">全部分区</option>
+            {% for c in categories %}
+            <option value="{{ c.id }}" {% if category_id == c.id|stringformat:'s' %}selected{% endif %}>{{ c.code|stringformat:'02d' }} {{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#6c7e78;white-space:nowrap">
+            <input class="checkbox" type="checkbox" name="only_available" value="1" {% if only_available %}checked{% endif %}> 仅看可借
+        </label>
+        <button class="btn sm" type="submit">检索</button>
+        <a class="btn sm ghost" href="/book/list/">重置</a>
+        {% if request.user|has_perm:'book_add' %}
+        <a class="btn sm" href="/book/add/" style="margin-left:auto"><svg><use href="#i-plus"/></svg>图书入库</a>
+        {% endif %}
+    </form>
+
+    {% if books %}
+    <div style="padding:16px">
+        <div class="book-grid">
+            {% for b in books %}
+            <article class="book-card">
+                <div class="book-cover">
+                    {% if b.cover %}<img src="{{ b.cover.url }}" alt="">{% else %}
+                    <span class="t">{{ b.title }}</span>
+                    <span class="c">{{ b.category.code|stringformat:'02d' }} · {{ b.category.short_name }}</span>
+                    {% endif %}
+                </div>
+                <div class="book-info">
+                    <h4><a href="/book/{{ b.id }}/">{{ b.title }}</a></h4>
+                    <div class="meta">{{ b.author }}{% if b.publisher %} · {{ b.publisher }}{% endif %}</div>
+                    <div class="tags">
+                        <span class="tag">{{ b.category.code|stringformat:'02d' }} {{ b.category.short_name }}</span>
+                        {% if b.is_available %}<span class="badge badge-success">可借</span>{% else %}<span class="badge badge-danger">已借完</span>{% endif %}
+                    </div>
+                    <div class="foot">
+                        <span>ISBN {{ b.isbn }}</span>
+                        <span class="stock {% if not b.is_available %}zero{% endif %}">余 <b>{{ b.available_copies }}</b>/{{ b.total_copies }}</span>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+    {{ pg.page_html }}
+    {% else %}
+    <div class="empty">
+        <div class="icon"><svg><use href="#i-search"/></svg></div>
+        <h4>没有匹配的图书</h4>
+        <p>换个关键词，或先清空分区筛选试试</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

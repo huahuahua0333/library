@@ -1,0 +1,78 @@
+{% extends 'layout.html' %}
+{% block title %}用户管理{% endblock %}
+{% block page_title %}用户管理{% endblock %}
+{% block page_sub %}馆长统一维护账号、角色与借阅额度{% endblock %}
+
+{% block content %}
+<div class="borrow-stat-row">
+    <div class="mini-stat"><div class="n">{{ pg.total_count }}</div><div class="l">全部账号</div></div>
+    <div class="mini-stat"><div class="n">{{ reader_count }}</div><div class="l">读者</div></div>
+    <div class="mini-stat"><div class="n">{{ manager_count }}</div><div class="l">管理人员（含馆长）</div></div>
+</div>
+
+<div class="card">
+    <form class="toolbar" method="get" action="/user/list/">
+        <div class="search"><svg><use href="#i-search"/></svg>
+            <input class="input" type="text" name="q" value="{{ q }}" placeholder="账号 / 姓名 / 手机号">
+        </div>
+        <select class="select" name="role" onchange="this.form.submit()">
+            <option value="">全部角色</option>
+            {% for r in roles %}<option value="{{ r.code }}" {% if role == r.code %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+        </select>
+        <select class="select" name="active" onchange="this.form.submit()">
+            <option value="">全部状态</option>
+            <option value="1" {% if active == '1' %}selected{% endif %}>已启用</option>
+            <option value="0" {% if active == '0' %}selected{% endif %}>已停用</option>
+        </select>
+        <button class="btn sm" type="submit">筛选</button>
+        <a class="btn sm ghost" href="/user/list/">重置</a>
+        {% if request.user|has_perm:'user_add' %}
+        <a class="btn sm" href="/user/add/" style="margin-left:auto"><svg><use href="#i-plus"/></svg>新增用户</a>
+        {% endif %}
+    </form>
+
+    {% if users %}
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>城市</th><th class="numeric">额度</th><th>状态</th><th>注册时间</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+            {% for u in users %}
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span class="avatar sm {% if u.is_manager %}gold{% endif %}">{% if u.avatar %}<img src="{{ u.avatar.url }}">{% else %}{{ u.display_name|slice:':1' }}{% endif %}</span>
+                        <div class="cell-main"><strong>{{ u.username }}</strong><small>{{ u.email|default:'' }}</small></div>
+                    </div>
+                </td>
+                <td>{{ u.display_name }}{% if u.is_superuser %}<span class="badge badge-accent" style="margin-left:6px">馆长</span>{% endif %}</td>
+                <td>
+                    {% for r in u.roles.all %}<span class="tag">{{ r.name }}</span>{% empty %}<span style="color:#93a39d">无</span>{% endfor %}
+                </td>
+                <td>{{ u.city.name|default:'—' }}</td>
+                <td class="numeric">{{ u.quota_limit }} 册 / {{ u.loan_days }} 天</td>
+                <td>{% if u.is_active %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-muted">停用</span>{% endif %}</td>
+                <td style="font-size:12px;color:#93a39d">{{ u.create_time|date:'Y-m-d' }}</td>
+                <td>
+                    <div class="row-actions" style="justify-content:flex-end">
+                        <a class="btn xs ghost" href="/user/edit/{{ u.id }}/">编辑</a>
+                        <form method="post" action="/user/reset-pwd/{{ u.id }}/" data-confirm="确认将 {{ u.display_name }} 的密码重置为 123456？">
+                            {% csrf_token %}<button class="btn xs ghost" type="submit">重置密码</button>
+                        </form>
+                        {% if not u.is_superuser and u.id != request.user.id %}
+                        <form method="post" action="/user/del/{{ u.id }}/" data-confirm="确认删除账号 {{ u.username }}？">
+                            {% csrf_token %}<button class="btn xs danger-soft" type="submit">删除</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ pg.page_html }}
+    {% else %}
+    <div class="empty"><div class="icon"><svg><use href="#i-users"/></svg></div><h4>没有找到用户</h4><p>调整筛选条件试试</p></div>
+    {% endif %}
+</div>
+{% endblock %}

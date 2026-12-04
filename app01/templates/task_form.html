@@ -1,0 +1,20 @@
+{% extends 'layout.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}任务奖励在读者完成目标后由本人领取{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:880px">
+    <div class="card-head"><h3>{{ title }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/task/list/">返回</a></div>
+    <form method="post" style="padding:22px">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="message error" style="margin-bottom:16px"><svg><use href="#i-x"/></svg><span>{{ form.non_field_errors|join:'；' }}</span></div>
+        {% endif %}
+        <div class="form-grid">
+            {% for field in form %}{% include '_field.html' with field=field %}{% endfor %}
+        </div>
+        <div class="form-actions"><button class="btn" type="submit">保存</button><a class="btn ghost" href="/task/list/">取消</a></div>
+    </form>
+</div>
+{% endblock %}

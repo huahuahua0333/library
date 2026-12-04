@@ -1,0 +1,58 @@
+{% extends 'layout.html' %}
+{% block title %}角色管理{% endblock %}
+{% block page_title %}角色管理{% endblock %}
+{% block page_sub %}仅管理人员可见 · 查看每个角色拥有的权限{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>角色与权限</h2>
+        <div class="sub">系统采用 RBAC：角色 → 权限点 → 菜单与数据范围</div>
+    </div>
+    <span class="spacer"></span>
+    {% if request.user.is_superuser %}
+    <a class="btn sm" href="/role/add/"><svg><use href="#i-plus"/></svg>新增角色</a>
+    {% endif %}
+</div>
+
+<div class="grid grid-3">
+    {% for r in roles %}
+    <div class="card card-pad">
+        <div style="display:flex;align-items:flex-start;gap:10px">
+            <span class="avatar {% if r.is_manager %}gold{% endif %}">{{ r.name|slice:':1' }}</span>
+            <div style="flex:1;min-width:0">
+                <div style="font-size:15px;font-weight:650">{{ r.name }}</div>
+                <div style="font-size:11.5px;color:#93a39d">{{ r.code }}</div>
+            </div>
+            {% if r.is_manager %}<span class="badge badge-accent">管理</span>{% endif %}
+        </div>
+        <p style="color:#6c7e78;font-size:12.5px;margin:10px 0 12px;min-height:36px">{{ r.description|default:'暂无说明' }}</p>
+        <div style="display:flex;gap:8px;font-size:12px;color:#6c7e78;margin-bottom:12px">
+            <span>用户 <b style="color:#13221e">{{ r.user_count }}</b> 人</span>
+            <span>权限 <b style="color:#13221e">{{ r.permissions.count }}</b> 项</span>
+        </div>
+        {% regroup r.permissions.all by group as perm_groups %}
+        <div style="display:flex;flex-direction:column;gap:8px">
+            {% for g in perm_groups %}
+            <div>
+                <div style="font-size:11px;letter-spacing:.1em;color:#93a39d;text-transform:uppercase;margin-bottom:4px">{{ g.grouper }}</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                    {% for p in g.list %}<span class="tag">{{ p.name }}</span>{% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <div style="color:#93a39d;font-size:12px">未分配任何权限</div>
+            {% endfor %}
+        </div>
+        {% if request.user.is_superuser %}
+        <div style="display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed #eef2f0">
+            <a class="btn xs ghost" href="/role/edit/{{ r.id }}/">编辑权限</a>
+            {% if r.code not in 'super,librarian,reader' %}
+            <form method="post" action="/role/del/{{ r.id }}/" data-confirm="确认删除角色「{{ r.name }}」？">{% csrf_token %}<button class="btn xs danger-soft" type="submit">删除</button></form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

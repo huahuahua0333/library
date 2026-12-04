@@ -1,0 +1,178 @@
+{% extends 'layout.html' %}
+{% block title %}工作台{% endblock %}
+{% block page_title %}工作台{% endblock %}
+{% block page_sub %}云图书馆 · 馆藏与流通总览{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="eyebrow">Library Overview</div>
+    <h2>{{ request.user.display_name }}，{% if request.user.is_superuser %}欢迎回到馆长席{% elif request.user.is_manager %}今天有 {{ stats.borrowing }} 笔借阅在流转{% else %}今天想读点什么？{% endif %}</h2>
+    <p>全馆 22 个中图法分区统一管理：藏书、借还、任务奖励、经费与公告，一处掌控。</p>
+    <div class="hero-meta">
+        <span>藏书 <b>{{ stats.copy_total }}</b> 册</span>
+        <span>在借 <b>{{ stats.borrowing }}</b> 册</span>
+        <span>今日 <b>{{ today }}</b></span>
+        <span>你的额度 <b>{{ request.user.quota_limit }}</b> 册 / <b>{{ request.user.loan_days }}</b> 天</span>
+    </div>
+</div>
+
+<div class="grid grid-4">
+    <div class="stat">
+        <div class="label">馆藏品种</div>
+        <div class="value">{{ stats.book_total }}</div>
+        <div class="foot">其中 {{ stats.book_available }} 种当前可借</div>
+        <div class="icon-wrap"><svg><use href="#i-book"/></svg></div>
+    </div>
+    <div class="stat accent">
+        <div class="label">在借册数</div>
+        <div class="value">{{ stats.borrowing }}</div>
+        <div class="foot">本月已归还 {{ stats.returned_month }} 册</div>
+        <div class="icon-wrap"><svg><use href="#i-swap"/></svg></div>
+    </div>
+    <div class="stat warn">
+        <div class="label">逾期未还</div>
+        <div class="value">{{ stats.overdue }}</div>
+        <div class="foot">逾期每天 0.2 元，单册封顶 20 元</div>
+        <div class="icon-wrap"><svg><use href="#i-clock"/></svg></div>
+    </div>
+    <div class="stat">
+        <div class="label">注册读者</div>
+        <div class="value">{{ stats.reader_total }}</div>
+        <div class="foot">读者档案 · 关联城市与借阅额度</div>
+        <div class="icon-wrap"><svg><use href="#i-users"/></svg></div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+        <div class="card-head">
+            <svg width="16" height="16" style="color:#c7a86b"><use href="#i-bell"/></svg>
+            <h3>最新公告</h3>
+            <span class="spacer"></span>
+            <a class="more" style="font-size:12px;color:#6c7e78" href="/announcement/list/">全部 ›</a>
+        </div>
+        {% if announcements %}
+        <div class="notice-list">
+            {% for a in announcements %}
+            <div class="notice">
+                <span class="dot"></span>
+                <div class="body">
+                    <a href="/announcement/list/">{{ a.title }}</a>
+                    <div class="meta">{{ a.publisher.display_name }} · {{ a.create_time|date:'Y-m-d H:i' }}{% if a.is_top %} · <span class="tag">置顶</span>{% endif %}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+            <div class="icon"><svg><use href="#i-bell"/></svg></div>
+            <h4>暂无公告</h4>
+            <p>管理员发布通知后会出现在这里</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <svg width="16" height="16" style="color:#107a61"><use href="#i-star"/></svg>
+            <h3>借阅热门</h3>
+            <span class="spacer"></span>
+            <a class="more" style="font-size:12px;color:#6c7e78" href="/book/list/">去借书 ›</a>
+        </div>
+        {% if hot_books %}
+        {% for b in hot_books %}
+        <div class="hot-item">
+            <span class="rank {% if forloop.counter == 1 %}top1{% elif forloop.counter == 2 %}top2{% elif forloop.counter == 3 %}top3{% endif %}">{{ forloop.counter }}</span>
+            <div class="info">
+                <strong><a href="/book/{{ b.id }}/">{{ b.title }}</a></strong>
+                <small>{{ b.category.code|stringformat:'02d' }} {{ b.category.short_name }} · {{ b.author }}</small>
+            </div>
+            <span class="times">{{ b.borrow_times }} 次</span>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty"><div class="icon"><svg><use href="#i-book"/></svg></div><h4>还没有借阅数据</h4><p>办理第一笔借阅后即可看到排行</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+        <div class="card-head">
+            <h3>各分区馆藏</h3>
+            <span class="spacer"></span>
+            <a class="more" style="font-size:12px;color:#6c7e78" href="/category/list/">22 个分区 ›</a>
+        </div>
+        {% for row in category_rows %}
+        <div class="mini-bar" style="padding:0 20px 0">
+            <span class="name">{{ row.category__short_name }}</span>
+            <span class="track"><i class="fill" style="width:{{ row.count|percent:stats.book_total }}%"></i></span>
+            <span class="num">{{ row.count }}</span>
+        </div>
+        {% empty %}
+        <div class="empty"><div class="icon"><svg><use href="#i-grid"/></svg></div><h4>暂无馆藏</h4></div>
+        {% endfor %}
+        <div style="height:16px"></div>
+    </div>
+
+    <div class="card">
+        {% if request.user.is_reader %}
+        <div class="card-head">
+            <h3>我在借的书</h3>
+            <span class="spacer"></span>
+            <a class="more" style="font-size:12px;color:#6c7e78" href="/borrow/my/">我的借阅 ›</a>
+        </div>
+        {% if my_borrows %}
+        {% for r in my_borrows %}
+        <div class="hot-item">
+            <div class="info">
+                <strong><a href="/book/{{ r.book.id }}/">{{ r.book.title }}</a></strong>
+                <small>借出 {{ r.borrow_date }} · 应还 {{ r.due_date }}</small>
+            </div>
+            {% if r.overdue_days > 0 %}
+            <span class="badge badge-danger">逾期 {{ r.overdue_days }} 天</span>
+            {% else %}
+            <span class="badge badge-info">在借</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty">
+            <div class="icon"><svg><use href="#i-book"/></svg></div>
+            <h4>还没有借书</h4>
+            <p>可借 {{ request.user.quota_limit }} 册 · 借期 {{ request.user.loan_days }} 天</p>
+            <p style="margin-top:12px"><a class="btn sm" href="/book/list/">去馆藏挑一本</a></p>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="card-head">
+            <h3>管理员快捷操作</h3>
+        </div>
+        <div style="padding:16px 20px;display:flex;gap:10px;flex-wrap:wrap">
+            {% if request.user|has_perm:'book_add' %}<a class="btn sm" href="/book/add/">+ 图书入库</a>{% endif %}
+            {% if request.user|has_perm:'borrow_add' %}<a class="btn sm ghost" href="/borrow/add/">办理借出</a>{% endif %}
+            {% if request.user|has_perm:'announcement_add' %}<a class="btn sm ghost" href="/announcement/add/">发布公告</a>{% endif %}
+            {% if request.user|has_perm:'task_add' %}<a class="btn sm ghost" href="/task/add/">发布任务</a>{% endif %}
+            {% if request.user|has_perm:'order_add' %}<a class="btn sm ghost" href="/order/add/">提交经费申请</a>{% endif %}
+            {% if request.user|has_perm:'upload' %}<a class="btn sm ghost" href="/upload/form/">上传资料</a>{% endif %}
+        </div>
+        <div class="notice-list">
+            <div class="notice">
+                <span class="dot" style="background:#107a61"></span>
+                <div class="body">
+                    <a href="/borrow/list/?status=overdue">处理逾期记录 {{ stats.overdue }} 条</a>
+                    <div class="meta">优先联系读者归还并登记罚金</div>
+                </div>
+            </div>
+            <div class="notice">
+                <span class="dot" style="background:#c7a86b"></span>
+                <div class="body">
+                    <a href="/category/list/">检查 22 个分区的管理员配置</a>
+                    <div class="meta">馆长可指派、调整分区管理员</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends 'layout.html' %}
+{% block title %}AI 馆员助手{% endblock %}
+{% block page_title %}AI 馆员助手{% endblock %}
+{% block page_sub %}馆藏检索 · 借阅规则 · 个人借阅{% endblock %}
+
+{% block content %}
+<div class="ai-layout">
+    <div class="card chat-card">
+        <div class="chat-head">
+            <span class="avatar gold">AI</span>
+            <div>
+                <strong>AI 馆员</strong>
+                <small>基于全馆馆藏与借阅规则作答</small>
+            </div>
+            <span class="status">{% if has_remote_ai %}大模型已连接{% else %}本地引擎运行中{% endif %}</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="msg bot">
+                <span class="avatar sm">AI</span>
+                <div>
+                    <div class="bubble">你好，我是云图书馆的 AI 馆员。你可以问我：
+· 现在有哪些书可以借？
+· 《红楼梦》还能借吗？
+· 我可以借几本、能借多久？
+· 我借了哪些书、什么时候还？
+· 02 分区有哪些可借图书？</div>
+                </div>
+            </div>
+        </div>
+        <div class="chat-quick">
+            {% for q in quick_questions %}<button type="button" data-q="{{ q }}">{{ q }}</button>{% endfor %}
+        </div>
+        <div class="chat-input">
+            <input class="input" id="chatInput" placeholder="输入你的问题，例如：09 分区有什么可借的书？">
+            <button class="btn" id="chatSend">发送</button>
+        </div>
+    </div>
+
+    <div class="ai-side">
+        <div class="card">
+            <div class="card-head"><h3>我的借阅卡</h3></div>
+            <div class="kv-list">
+                <div class="item"><span>可借额度</span><b>{{ user_quota }} 册</b></div>
+                <div class="item"><span>当前在借</span><b>{{ borrowing }} 册</b></div>
+                <div class="item"><span>单次借期</span><b>{{ user_days }} 天</b></div>
+                <div class="item"><span>所属城市</span><b>{{ request.user.city.name|default:'未填写' }}</b></div>
+            </div>
+            <div style="padding:0 20px 16px"><a class="btn sm ghost" href="/borrow/my/" style="width:100%">查看我的借阅</a></div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h3>现在能借</h3><span class="spacer"></span><span class="sub">{{ featured|length }} 种</span></div>
+            {% for b in featured %}
+            <div class="hot-item">
+                <div class="info">
+                    <strong><a href="/book/{{ b.id }}/">{{ b.title }}</a></strong>
+                    <small>{{ b.category.code|stringformat:'02d' }} {{ b.category.short_name }} · {{ b.author }}</small>
+                </div>
+                <span class="tag">{{ b.available_copies }} 册</span>
+            </div>
+            {% empty %}
+            <div class="empty" style="padding:30px 20px"><p>暂时没有可借图书</p></div>
+            {% endfor %}
+        </div>
+
+        <div class="card">
+            <div class="ai-tip">
+                <div style="font-weight:600;color:#13221e;margin-bottom:4px">说明</div>
+                {% if has_remote_ai %}
+                助手优先调用大模型，并结合真实馆藏与规则作答；网络异常时自动切换本地引擎。
+                {% else %}
+                当前使用本地问答引擎，直接查询数据库回答馆藏与借阅问题，无需联网。
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+(function () {
+    var body = document.getElementById('chatBody');
+    var input = document.getElementById('chatInput');
+    var btn = document.getElementById('chatSend');
+
+    function csrf() {
+        var c = document.cookie.split(';').filter(function (s) { return s.trim().indexOf('csrftoken=') === 0; });
+        return c.length ? c[0].trim().split('=')[1] : '';
+    }
+    function timeText() {
+        var d = new Date();
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    function append(text, who) {
+        var msg = document.createElement('div');
+        msg.className = 'msg ' + who;
+        var av = document.createElement('span');
+        av.className = 'avatar sm' + (who === 'bot' ? '' : ' gold');
+        av.textContent = who === 'bot' ? 'AI' : '{{ request.user.display_name|slice:":1"|escapejs }}';
+        var wrap = document.createElement('div');
+        var bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        var t = document.createElement('div');
+        t.className = 'time';
+        t.textContent = timeText();
+        wrap.appendChild(bubble); wrap.appendChild(t);
+        msg.appendChild(av); msg.appendChild(wrap);
+        body.appendChild(msg);
+        body.scrollTop = body.scrollHeight;
+    }
+    function send(q) {
+        q = (q || input.value || '').trim();
+        if (!q) return;
+        append(q, 'user');
+        input.value = '';
+        btn.disabled = true;
+        btn.textContent = '思考中';
+        fetch('/ai/ask/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+            body: JSON.stringify({question: q})
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            append(res.status ? res.data : (res.error || '助手暂时不可用'), 'bot');
+        }).catch(function () {
+            append('网络异常，请稍后重试', 'bot');
+        }).finally(function () {
+            btn.disabled = false; btn.textContent = '发送';
+            input.focus();
+        });
+    }
+    btn.addEventListener('click', function () { send(); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+    document.querySelectorAll('.chat-quick [data-q]').forEach(function (b) {
+        b.addEventListener('click', function () { send(b.getAttribute('data-q')); });
+    });
+})();
+</script>
+{% endblock %}

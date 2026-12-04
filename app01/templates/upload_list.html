@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% block title %}文件资料{% endblock %}
+{% block page_title %}文件资料{% endblock %}
+{% block page_sub %}规章制度、馆藏清单与培训资料{% endblock %}
+
+{% block content %}
+<div class="card">
+    <form class="toolbar" method="get" action="/upload/list/">
+        <div class="search"><svg><use href="#i-search"/></svg>
+            <input class="input" type="text" name="q" value="{{ q }}" placeholder="资料名称 / 备注">
+        </div>
+        <button class="btn sm" type="submit">搜索</button>
+        <a class="btn sm ghost" href="/upload/list/">重置</a>
+        {% if request.user|has_perm:'upload' %}
+        <a class="btn sm" href="/upload/form/" style="margin-left:auto"><svg><use href="#i-plus"/></svg>上传文件</a>
+        {% endif %}
+    </form>
+
+    {% if files %}
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>资料</th><th>类型</th><th>大小</th><th>上传人</th><th>时间</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+            {% for f in files %}
+            <tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:11px">
+                        <span class="file-icon {{ f.ext }}">{{ f.ext|upper|slice:':4' }}</span>
+                        <div class="cell-main"><strong>{{ f.title }}</strong><small>{{ f.remark|default:f.file.name }}</small></div>
+                    </div>
+                </td>
+                <td>{{ f.get_category_display }}</td>
+                <td class="numeric">{{ f.size_text }}</td>
+                <td>{{ f.uploader.display_name }}</td>
+                <td style="font-size:12px;color:#93a39d">{{ f.upload_time|date:'Y-m-d H:i' }}</td>
+                <td>
+                    <div class="row-actions" style="justify-content:flex-end">
+                        <a class="btn xs ghost" href="{{ f.file.url }}" download><svg><use href="#i-download"/></svg>下载</a>
+                        {% if request.user.is_superuser or f.uploader_id == request.user.id %}
+                        <form method="post" action="/upload/del/{{ f.id }}/" data-confirm="确认删除资料《{{ f.title }}》？">
+                            {% csrf_token %}
+                            <button class="btn xs danger-soft" type="submit">删除</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ pg.page_html }}
+    {% else %}
+    <div class="empty">
+        <div class="icon"><svg><use href="#i-upload"/></svg></div>
+        <h4>还没有上传资料</h4>
+        <p>普通管理员与馆长都可以上传规章制度、清单等文件</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

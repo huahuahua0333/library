@@ -1,0 +1,96 @@
+{% extends 'layout.html' %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block page_title %}图书详情{% endblock %}
+{% block page_sub %}{{ book.category.code|stringformat:'02d' }} {{ book.category.name }}{% endblock %}
+
+{% block content %}
+<div class="card card-pad">
+    <div class="book-detail">
+        <div>
+            <div class="cover-lg">
+                {% if book.cover %}<img src="{{ book.cover.url }}" alt="">{% else %}
+                <span class="t">{{ book.title }}</span>
+                <span class="c">{{ book.category.code|stringformat:'02d' }} · {{ book.category.short_name }}</span>
+                {% endif %}
+            </div>
+            <div class="stock-bar">
+                <span class="track"><i class="fill {% if book.available_copies == 0 %}out{% elif book.stock_percent < 40 %}low{% endif %}" style="width:{{ book.stock_percent }}%"></i></span>
+                <span>{{ book.available_copies }}/{{ book.total_copies }}</span>
+            </div>
+        </div>
+        <div>
+            <h2 style="margin:0 0 4px;font-size:23px">{{ book.title }}</h2>
+            <p style="color:#6c7e78;margin:0 0 16px">{{ book.author }}{% if book.publisher %} · {{ book.publisher }}{% endif %}</p>
+
+            <div class="tags" style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
+                <span class="tag">{{ book.category.code|stringformat:'02d' }} {{ book.category.name }}</span>
+                {% if book.is_available %}
+                <span class="badge badge-success">可借 {{ book.available_copies }} 册</span>
+                {% else %}
+                <span class="badge badge-danger">已全部借出</span>
+                {% endif %}
+                <span class="badge badge-muted">累计借阅 {{ book.borrow_count }} 次</span>
+            </div>
+
+            <div class="detail-rows">
+                <div class="k">ISBN</div><div class="v">{{ book.isbn }}</div>
+                <div class="k">定价</div><div class="v">{{ book.price|money }} 元</div>
+                <div class="k">馆藏位置</div><div class="v">{{ book.location|default:'未标注' }}</div>
+                <div class="k">出版日期</div><div class="v">{{ book.publish_date|date:'Y-m-d'|default:'—' }}</div>
+                <div class="k">入库时间</div><div class="v">{{ book.create_time|date:'Y-m-d H:i' }}</div>
+                <div class="k">所在分区管理员</div><div class="v">{{ book.category.manager.display_name|default:'暂未指派' }}</div>
+            </div>
+
+            {% if book.summary %}
+            <div class="section-title" style="margin-top:22px">内容简介</div>
+            <p style="color:#495c55;line-height:1.9;font-size:13.5px;margin:0">{{ book.summary|linebreaksbr }}</p>
+            {% endif %}
+
+            <div class="form-actions" style="border-top:none;padding-top:22px">
+                {% if request.user|has_perm:'borrow_add' and book.is_available %}
+                <a class="btn" href="/borrow/add/">去办理借出</a>
+                {% endif %}
+                {% if request.user|has_perm:'borrow_list' %}
+                <a class="btn ghost" href="/borrow/list/?q={{ book.title }}">借阅记录</a>
+                {% endif %}
+                {% if can_edit %}
+                <a class="btn ghost" href="/book/edit/{{ book.id }}/"><svg><use href="#i-edit"/></svg>编辑</a>
+                {% endif %}
+                {% if can_edit and request.user|has_perm:'book_del' %}
+                <form method="post" action="/book/del/{{ book.id }}/" data-confirm="确认将《{{ book.title }}》下架？" style="margin-left:auto">
+                    {% csrf_token %}
+                    <button class="btn danger-soft" type="submit"><svg><use href="#i-trash"/></svg>下架</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if request.user.is_manager %}
+<div class="card" style="margin-top:16px">
+    <div class="card-head"><h3>最近借阅</h3><span class="spacer"></span><span class="sub">仅展示最近 8 条</span></div>
+    {% if records %}
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>借阅人</th><th>借出日期</th><th>应还日期</th><th>归还日期</th><th>状态</th><th class="numeric">罚金</th></tr></thead>
+            <tbody>
+            {% for r in records %}
+            <tr>
+                <td>{{ r.reader.display_name }}</td>
+                <td>{{ r.borrow_date }}</td>
+                <td>{{ r.due_date }}</td>
+                <td>{{ r.return_date|default:'—' }}</td>
+                <td>{{ r|borrow_badge }}</td>
+                <td class="numeric">{{ r.fine|money }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty"><div class="icon"><svg><use href="#i-swap"/></svg></div><h4>这本书还没有借阅记录</h4></div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

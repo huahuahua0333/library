@@ -1,0 +1,77 @@
+{% extends 'layout.html' %}
+{% block title %}经费订单{% endblock %}
+{% block page_title %}经费订单{% endblock %}
+{% block page_sub %}维修、采购等经费申请与审批{% endblock %}
+
+{% block content %}
+<div class="borrow-stat-row">
+    <div class="mini-stat"><div class="n" style="color:#a97616">{{ stat.pending }}</div><div class="l">待审批</div></div>
+    <div class="mini-stat"><div class="n" style="color:#2f6b8f">{{ stat.approved }}</div><div class="l">已审批待支付</div></div>
+    <div class="mini-stat"><div class="n">{{ stat.paid_amount|money }}</div><div class="l">已审批/已支付金额（元）</div></div>
+</div>
+
+<div class="card">
+    <form class="toolbar" method="get" action="/order/list/">
+        <div class="search"><svg><use href="#i-search"/></svg>
+            <input class="input" type="text" name="q" value="{{ q }}" placeholder="事项名称 / 经费单号">
+        </div>
+        <select class="select" name="status" onchange="this.form.submit()">
+            <option value="">全部状态</option>
+            <option value="1" {% if status == '1' %}selected{% endif %}>待审批</option>
+            <option value="2" {% if status == '2' %}selected{% endif %}>已审批</option>
+            <option value="3" {% if status == '3' %}selected{% endif %}>已支付</option>
+            <option value="4" {% if status == '4' %}selected{% endif %}>已驳回</option>
+        </select>
+        <button class="btn sm" type="submit">筛选</button>
+        <a class="btn sm ghost" href="/order/list/">重置</a>
+        {% if request.user|has_perm:'order_add' %}
+        <a class="btn sm" href="/order/add/" style="margin-left:auto"><svg><use href="#i-plus"/></svg>新建申请</a>
+        {% endif %}
+    </form>
+
+    {% if orders %}
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>单号</th><th>事项</th><th>类型</th><th class="numeric">金额</th><th>状态</th><th>申请人</th><th>审批人</th><th>时间</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+            {% for o in orders %}
+            <tr>
+                <td style="font-size:12px;color:#6c7e78;font-variant-numeric:tabular-nums">{{ o.oid }}</td>
+                <td><div class="cell-main"><strong>{{ o.title }}</strong><small>{{ o.remark|default:'' }}</small></div></td>
+                <td><span class="order-type">{{ o.get_order_type_display }}</span></td>
+                <td class="numeric"><span class="amount">{{ o.amount|money }}</span></td>
+                <td>{{ o|order_badge }}</td>
+                <td>{{ o.applicant.display_name }}</td>
+                <td>{{ o.approver.display_name|default:'—' }}</td>
+                <td style="font-size:12px;color:#93a39d">{{ o.create_time|date:'m-d H:i' }}</td>
+                <td>
+                    <div class="row-actions" style="justify-content:flex-end">
+                        {% if is_super %}
+                            {% if o.status == 1 %}
+                            <form method="post" action="/order/action/{{ o.id }}/approve/">{% csrf_token %}<button class="btn xs soft" type="submit">通过</button></form>
+                            <form method="post" action="/order/action/{{ o.id }}/reject/" data-confirm="确认驳回 {{ o.oid }}？">{% csrf_token %}<button class="btn xs danger-soft" type="submit">驳回</button></form>
+                            {% elif o.status == 2 %}
+                            <form method="post" action="/order/action/{{ o.id }}/pay/" data-confirm="确认标记 {{ o.oid }} 已支付？">{% csrf_token %}<button class="btn xs soft" type="submit">标记已支付</button></form>
+                            {% else %}
+                            <span style="font-size:12px;color:#93a39d">已归档</span>
+                            {% endif %}
+                        {% else %}
+                        <span style="font-size:12px;color:#93a39d">{{ o.get_status_display }}</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ pg.page_html }}
+    {% else %}
+    <div class="empty">
+        <div class="icon"><svg><use href="#i-wallet"/></svg></div>
+        <h4>暂无经费订单</h4>
+        <p>{% if is_super %}各分区管理员提交的维修、采购申请会汇总到这里{% else %}设备维修、图书采购都可以在这里申请经费{% endif %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

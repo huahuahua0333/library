@@ -1,0 +1,165 @@
+{% extends 'layout.html' %}
+{% load static %}
+{% block title %}借阅数据统计{% endblock %}
+{% block page_title %}借阅数据统计{% endblock %}
+{% block page_sub %}馆藏结构、借阅趋势、热门图书与读者地域{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-head"><h3>各分区藏书量</h3><span class="spacer"></span><span class="sub">22 个中图法分区</span></div>
+        <div class="chart-card"><div id="chartCategory" class="chart-box" style="height:480px"></div></div>
+    </div>
+    <div class="card">
+        <div class="card-head"><h3>近 6 个月借还趋势</h3><span class="spacer"></span><span class="sub">借出 / 归还</span></div>
+        <div class="chart-card"><div id="chartMonthly" class="chart-box"></div></div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+        <div class="card-head"><h3>借阅排行 Top 10</h3></div>
+        <div class="chart-card"><div id="chartTop" class="chart-box tall"></div></div>
+    </div>
+    <div class="grid" style="gap:16px">
+        <div class="card">
+            <div class="card-head"><h3>借阅状态构成</h3></div>
+            <div class="chart-card"><div id="chartStatus" class="chart-box" style="height:150px"></div></div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h3>读者地域分布</h3></div>
+            <div class="chart-card"><div id="chartCity" class="chart-box" style="height:180px"></div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script src="{% static 'plugins/echarts.min.js' %}"></script>
+<script>
+(function () {
+    var palette = ['#107a61', '#1d9a7b', '#c7a86b', '#2f6b8f', '#7a9a8d', '#b4453c'];
+    var axis = {
+        axisLine: { lineStyle: { color: '#d7e1dc' } },
+        axisLabel: { color: '#6c7e78', fontSize: 11 },
+        splitLine: { lineStyle: { color: '#eef2f0' } }
+    };
+    function get(url) {
+        return fetch(url).then(function (r) { return r.json(); });
+    }
+    function init(id) {
+        var el = document.getElementById(id);
+        var chart = echarts.init(el);
+        window.addEventListener('resize', function () { chart.resize(); });
+        return chart;
+    }
+
+    // 1) 分区藏书量
+    var c1 = init('chartCategory');
+    c1.showLoading({text: '加载中', color: '#107a61'});
+    get('/chart/category/').then(function (res) {
+        c1.hideLoading();
+        var data = res.data || [];
+        c1.setOption({
+            grid: {left: 8, right: 18, top: 18, bottom: 8, containLabel: true},
+            tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+            xAxis: {type: 'value', ...axis},
+            yAxis: {type: 'category', data: data.map(function (d) { return d.name; }),
+                    axisLine: axis.axisLine, axisLabel: {color: '#495c55', fontSize: 11, interval: 0}},
+            series: [{
+                type: 'bar', data: data.map(function (d) { return d.count; }),
+                barWidth: 9, itemStyle: {color: '#107a61', borderRadius: [0, 5, 5, 0]},
+                label: {show: true, position: 'right', color: '#6c7e78', fontSize: 10}
+            }]
+        });
+    });
+
+    // 2) 月度趋势
+    var c2 = init('chartMonthly');
+    get('/chart/monthly/').then(function (res) {
+        var data = res.data || [];
+        c2.setOption({
+            grid: {left: 10, right: 18, top: 34, bottom: 6, containLabel: true},
+            legend: {data: ['借出', '归还'], right: 0, top: 0, itemWidth: 9, itemHeight: 9,
+                     textStyle: {color: '#6c7e78', fontSize: 11}},
+            tooltip: {trigger: 'axis'},
+            xAxis: {type: 'category', boundaryGap: false,
+                    data: data.map(function (d) { return d.month; }),
+                    axisLine: axis.axisLine, axisLabel: axis.axisLabel},
+            yAxis: {type: 'value', ...axis},
+            series: [
+                {name: '借出', type: 'line', smooth: true, symbolSize: 7,
+                 data: data.map(function (d) { return d.borrow; }),
+                 itemStyle: {color: '#107a61'},
+                 areaStyle: {color: 'rgba(16,122,97,.10)'}},
+                {name: '归还', type: 'line', smooth: true, symbolSize: 7,
+                 data: data.map(function (d) { return d.return; }),
+                 itemStyle: {color: '#c7a86b'}}
+            ]
+        });
+    });
+
+    // 3) Top 10
+    var c3 = init('chartTop');
+    get('/chart/top/').then(function (res) {
+        var data = (res.data || []).slice().reverse();
+        c3.setOption({
+            grid: {left: 8, right: 30, top: 10, bottom: 6, containLabel: true},
+            tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+            xAxis: {type: 'value', ...axis},
+            yAxis: {type: 'category', data: data.map(function (d) { return d.name; }),
+                    axisLine: axis.axisLine,
+                    axisLabel: {color: '#495c55', fontSize: 11,
+                                formatter: function (v) { return v.length > 9 ? v.slice(0, 9) + '…' : v; }}},
+            series: [{
+                type: 'bar', barWidth: 11,
+                data: data.map(function (d, i) {
+                    return {value: d.count,
+                            itemStyle: {color: i >= data.length - 3 ? '#c7a86b' : '#1d9a7b',
+                                        borderRadius: [0, 5, 5, 0]}};
+                }),
+                label: {show: true, position: 'right', color: '#6c7e78', fontSize: 10}
+            }]
+        });
+    });
+
+    // 4) 状态构成
+    var c4 = init('chartStatus');
+    get('/chart/status/').then(function (res) {
+        var data = res.data || [];
+        c4.setOption({
+            tooltip: {trigger: 'item'},
+            legend: {orient: 'vertical', right: 4, top: 'center',
+                     itemWidth: 8, itemHeight: 8,
+                     textStyle: {color: '#6c7e78', fontSize: 11}},
+            color: ['#107a61', '#b4453c', '#c9d6d1'],
+            series: [{
+                type: 'pie', radius: ['48%', '72%'], center: ['38%', '50%'],
+                avoidLabelOverlap: true,
+                label: {show: true, formatter: '{c}', fontSize: 11, color: '#fff'},
+                itemStyle: {borderColor: '#fff', borderWidth: 2},
+                data: data.map(function (d) { return {name: d.name, value: d.count}; })
+            }]
+        });
+    });
+
+    // 5) 城市分布
+    var c5 = init('chartCity');
+    get('/chart/city/').then(function (res) {
+        var data = res.data || [];
+        c5.setOption({
+            grid: {left: 8, right: 18, top: 12, bottom: 6, containLabel: true},
+            tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+            xAxis: {type: 'category', data: data.map(function (d) { return d.name; }),
+                    axisLine: axis.axisLine, axisLabel: {color: '#6c7e78', fontSize: 10}},
+            yAxis: {type: 'value', ...axis},
+            series: [{
+                type: 'bar', barWidth: 14,
+                data: data.map(function (d) { return d.count; }),
+                itemStyle: {color: '#2f6b8f', borderRadius: [4, 4, 0, 0]}
+            }]
+        });
+    });
+})();
+</script>
+{% endblock %}

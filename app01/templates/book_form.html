@@ -1,0 +1,34 @@
+{% extends 'layout.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}填写图书信息，可借册数由系统按库存自动维护{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:920px">
+    <div class="card-head">
+        <h3>{{ title }}</h3>
+        <span class="spacer"></span>
+        <a class="btn sm ghost" href="/book/list/">返回列表</a>
+    </div>
+    <form method="post" enctype="multipart/form-data" style="padding:22px">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="message error" style="margin-bottom:16px">
+            <svg><use href="#i-x"/></svg><span>{{ form.non_field_errors|join:'；' }}</span>
+        </div>
+        {% endif %}
+        <div class="form-grid">
+            {% for field in form %}
+                {% include '_field.html' with field=field %}
+            {% endfor %}
+        </div>
+        <div class="form-actions">
+            <button class="btn" type="submit">保存</button>
+            <a class="btn ghost" href="/book/list/">取消</a>
+            {% if book and request.user|has_perm:'book_del' %}
+            <a class="btn danger-soft" style="margin-left:auto" href="/book/{{ book.id }}/">查看详情</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

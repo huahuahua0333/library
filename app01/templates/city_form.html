@@ -1,0 +1,17 @@
+{% extends 'layout.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}城市会用于读者资料与地域分布统计{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:680px">
+    <div class="card-head"><h3>{{ title }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/city/list/">返回</a></div>
+    <form method="post" style="padding:22px">
+        {% csrf_token %}
+        <div class="form-grid">
+            {% for field in form %}{% include '_field.html' with field=field %}{% endfor %}
+        </div>
+        <div class="form-actions"><button class="btn" type="submit">保存</button><a class="btn ghost" href="/city/list/">取消</a></div>
+    </form>
+</div>
+{% endblock %}

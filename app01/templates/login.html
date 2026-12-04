@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 云图书馆</title>
+<link rel="stylesheet" href="{% static 'css/lms.css' %}?v=20261124c">
+</head>
+<body>
+<div class="auth-page">
+    <div class="auth-visual">
+        <div class="auth-brand">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                    <path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H20v15H6.2A2.2 2.2 0 0 0 4 20.2zM4 20.2V5.2"/>
+                    <path d="M8.5 7.5h7M8.5 11h5"/>
+                </svg>
+            </span>
+            <div>
+                <strong>云图书馆</strong>
+                <span>Cloud Library</span>
+            </div>
+        </div>
+
+        <div class="auth-copy">
+            <h1>把一座图书馆<br>装进<em>一块屏幕</em></h1>
+            <p>22 个中图法分区、一套借阅流转、一个懂馆藏的 AI 馆员。从入库到归还，从任务奖励到经费审批，全流程在线。</p>
+            <div class="auth-facts">
+                <div><b>22</b><span>图书分区</span></div>
+                <div><b>1</b><span>馆长席位</span></div>
+                <div><b>22</b><span>分区管理员</span></div>
+            </div>
+        </div>
+
+        <div class="auth-foot">© 2026 云图书馆 · 大学图书馆管理系统</div>
+    </div>
+
+    <div class="auth-panel">
+        <div class="auth-box">
+            <div class="eyebrow">Staff / Reader Sign in</div>
+            <h2>欢迎回来</h2>
+            <div class="sub">请使用校园统一账号登录系统</div>
+
+            {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
+
+            <form class="auth-form" method="post" action="/login/{% if request.GET.next %}?next={{ request.GET.next }}{% endif %}">
+                {% csrf_token %}
+                <div class="field">
+                    <label>登录账号</label>
+                    <input class="input" type="text" name="username" value="{{ username|default:'' }}" placeholder="馆员 / 读者账号" autofocus required>
+                </div>
+                <div class="field">
+                    <label>登录密码</label>
+                    <input class="input" type="password" name="password" placeholder="至少 6 位" required>
+                </div>
+                <div class="field">
+                    <label>验证码</label>
+                    <div class="captcha-row">
+                        <input class="input" type="text" name="captcha" maxlength="4" placeholder="输入 4 位验证码" required>
+                        <img src="/captcha/" id="captchaImg" title="看不清？点击刷新">
+                    </div>
+                </div>
+                <button class="btn auth-submit" type="submit">进入图书馆</button>
+            </form>
+
+            <div class="auth-note">
+                <b>演示账号</b>　馆长 admin / admin123　·　分区管理员 lib01~lib22 / 123456　·　读者 reader01 / 123456
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.getElementById('captchaImg').addEventListener('click', function () {
+    this.src = '/captcha/?t=' + Date.now();
+});
+</script>
+</body>
+</html>

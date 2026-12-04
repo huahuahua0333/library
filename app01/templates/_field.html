@@ -1,0 +1,22 @@
+{% if field.field.widget.input_type == 'checkbox' and field.field.choices %}
+<div class="field full">
+    <label>{{ field.label }}</label>
+    <div class="checkbox-grid">{{ field }}</div>
+    {% for e in field.errors %}<div class="errors">{{ e }}</div>{% endfor %}
+</div>
+{% elif field.field.widget.input_type == 'checkbox' %}
+<div class="field checkline">
+    {{ field }}
+    <div>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% for e in field.errors %}<div class="errors">{{ e }}</div>{% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="field {% if field.field.widget.template_name == 'django/forms/widgets/textarea.html' or field.field.widget.input_type == 'file' %}full{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="hint">{{ field.help_text }}</div>{% endif %}
+    {% for e in field.errors %}<div class="errors">{{ e }}</div>{% endfor %}
+</div>
+{% endif %}

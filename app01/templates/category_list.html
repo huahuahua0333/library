@@ -1,0 +1,52 @@
+{% extends 'layout.html' %}
+{% block title %}22 个图书分区{% endblock %}
+{% block page_title %}22 个图书分区{% endblock %}
+{% block page_sub %}按《中图法》划分，每个分区配置一名管理员{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>中图法基本大类</h2>
+        <div class="sub">全馆共 22 个分区，馆长 1 人，分区管理员 22 人</div>
+    </div>
+    <span class="spacer"></span>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <span class="badge badge-accent">藏书 {{ rows|length }} 个分区</span>
+        {% if request.user.is_superuser %}<span class="badge badge-muted">馆长可指派管理员</span>{% endif %}
+    </div>
+</div>
+
+<div class="cat-grid">
+    {% for c in rows %}
+    <div class="cat-card {% if c.manager and c.manager.id == request.user.id %}mine{% endif %}">
+        <div class="cat-num">NO. {{ c.code|stringformat:'02d' }}</div>
+        <h4>{{ c.name }}</h4>
+        <div class="row"><span class="k">藏书</span><span class="v">{{ c.total }} 种 · 可借 {{ c.available }} 种</span></div>
+        <div class="row"><span class="k">累计借阅</span><span class="v">{{ c.borrow_times }} 次</span></div>
+        <div class="row"><span class="k">管理员</span>
+            <span class="v">
+                {% if c.manager %}
+                <span class="badge badge-success">{{ c.manager.display_name }}</span>
+                {% else %}
+                <span class="badge badge-warning">待指派</span>
+                {% endif %}
+            </span>
+        </div>
+        {% if can_assign %}
+        <form class="cat-assign" method="post" action="/category/assign/{{ c.id }}/">
+            {% csrf_token %}
+            <select class="select" name="manager">
+                <option value="">— 取消管理员 —</option>
+                {% for l in librarians %}
+                <option value="{{ l.id }}" {% if c.manager and c.manager.id == l.id %}selected{% endif %}>
+                    {{ l.display_name }}（{{ l.username }}）
+                </option>
+                {% endfor %}
+            </select>
+            <button class="btn xs" type="submit">保存</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

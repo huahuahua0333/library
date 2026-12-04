@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% block title %}公告系统{% endblock %}
+{% block page_title %}公告系统{% endblock %}
+{% block page_sub %}全馆通知与管理人员内部通知{% endblock %}
+
+{% block content %}
+<div class="card">
+    <form class="toolbar" method="get" action="/announcement/list/">
+        <div class="search"><svg><use href="#i-search"/></svg>
+            <input class="input" type="text" name="q" value="{{ q }}" placeholder="搜索公告标题或内容">
+        </div>
+        <button class="btn sm" type="submit">搜索</button>
+        <a class="btn sm ghost" href="/announcement/list/">重置</a>
+        {% if request.user|has_perm:'announcement_add' %}
+        <a class="btn sm" href="/announcement/add/" style="margin-left:auto"><svg><use href="#i-plus"/></svg>发布公告</a>
+        {% endif %}
+    </form>
+
+    {% if items %}
+    {% for a in items %}
+    <div style="padding:18px 22px;border-bottom:1px solid #eff3f1">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            {% if a.is_top %}<span class="badge badge-danger">置顶</span>{% endif %}
+            {% if a.scope == 2 %}<span class="badge badge-accent">仅管理人员</span>{% endif %}
+            <h3 style="margin:0;font-size:15.5px;font-weight:600">{{ a.title }}</h3>
+            <span class="spacer" style="flex:1"></span>
+            <span style="font-size:11.5px;color:#93a39d">{{ a.create_time|date:'Y-m-d H:i' }}</span>
+        </div>
+        <div style="margin:9px 0 10px;color:#495c55;font-size:13px;line-height:1.85">{{ a.content|linebreaksbr }}</div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#6c7e78;flex-wrap:wrap">
+            <span class="avatar sm">{{ a.publisher.display_name|slice:':1' }}</span>
+            <span>{{ a.publisher.display_name }}</span>
+            <span style="flex:1"></span>
+            {% if request.user|has_perm:'announcement_top' %}
+            <form method="post" action="/announcement/top/{{ a.id }}/">
+                {% csrf_token %}
+                <button class="btn xs ghost" type="submit">{% if a.is_top %}取消置顶{% else %}置顶{% endif %}</button>
+            </form>
+            {% endif %}
+            {% if request.user|has_perm:'announcement_edit' %}
+            <a class="btn xs ghost" href="/announcement/edit/{{ a.id }}/">编辑</a>
+            {% endif %}
+            {% if request.user|has_perm:'announcement_del' %}
+            <form method="post" action="/announcement/del/{{ a.id }}/" data-confirm="确认删除这条公告？">
+                {% csrf_token %}
+                <button class="btn xs danger-soft" type="submit">删除</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    {{ pg.page_html }}
+    {% else %}
+    <div class="empty">
+        <div class="icon"><svg><use href="#i-bell"/></svg></div>
+        <h4>暂无公告</h4>
+        <p>{% if request.user|has_perm:'announcement_add' %}发布第一条公告，通知全馆读者{% else %}管理员还没有发布通知{% endif %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

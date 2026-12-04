@@ -1,0 +1,103 @@
+{% extends 'layout.html' %}
+{% block title %}任务管理{% endblock %}
+{% block page_title %}任务管理{% endblock %}
+{% block page_sub %}完成借阅任务，提升可借册数与借期{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h2>借阅任务</h2>
+        <div class="sub">在任务周期内借满指定册数，即可领取额度与借期奖励</div>
+    </div>
+    <span class="spacer"></span>
+    <div class="badge badge-accent">我的额度 {{ request.user.quota_limit }} 册 / {{ request.user.loan_days }} 天</div>
+    {% if request.user|has_perm:'task_add' %}
+    <a class="btn sm" href="/task/add/"><svg><use href="#i-plus"/></svg>发布任务</a>
+    {% endif %}
+</div>
+
+{% if rows %}
+<div class="grid grid-2">
+    {% for row in rows %}
+    <div class="task-card">
+        <div class="top">
+            <div style="flex:1">
+                <h4>{{ row.task.title }}</h4>
+                <div style="font-size:11.5px;color:#93a39d;margin-top:2px">{{ row.task.start_date }} ~ {{ row.task.end_date }}</div>
+            </div>
+            {% if row.task.state == 'running' %}<span class="badge badge-success">{{ row.task.state_text }}</span>
+            {% elif row.task.state == 'ended' %}<span class="badge badge-muted">已结束</span>
+            {% else %}<span class="badge badge-warning">未开始</span>{% endif %}
+        </div>
+        <div class="desc">{{ row.task.detail|default:'完成指定借阅册数即可领取奖励。' }}</div>
+        <div class="reward-row">
+            <span class="reward-pill">+{{ row.task.reward_quota }} 册可借额度</span>
+            <span class="reward-pill">+{{ row.task.reward_days }} 天借期</span>
+            <span class="reward-pill" style="background:#eef3f1;color:#5d726b">目标 {{ row.task.target_count }} 册</span>
+        </div>
+        <div class="task-progress">
+            <div class="txt"><span>我的进度</span><span>{{ row.done_count }} / {{ row.task.target_count }}</span></div>
+            <div class="bar"><i style="width:{{ row.percent }}%"></i></div>
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+                {% if row.progress.status == 3 %}
+                <span class="badge badge-muted">奖励已发放</span>
+                {% elif row.can_claim %}
+                <form method="post" action="/task/claim/{{ row.task.id }}/">
+                    {% csrf_token %}
+                    <button class="btn sm" type="submit">领取奖励</button>
+                </form>
+                {% elif row.reach_target %}
+                <span class="badge badge-success">已达标</span>
+                {% else %}
+                <a class="btn sm ghost" href="/book/list/">去借书</a>
+                <span style="font-size:12px;color:#93a39d">还需 {{ row.remaining }} 册</span>
+                {% endif %}
+            </div>
+        </div>
+        {% if request.user.is_manager %}
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #eef2f0;display:flex;gap:8px">
+            {% if request.user|has_perm:'task_edit' %}
+            <a class="btn xs ghost" href="/task/edit/{{ row.task.id }}/">编辑任务</a>
+            <form method="post" action="/task/del/{{ row.task.id }}/" data-confirm="确认删除任务《{{ row.task.title }}》？">
+                {% csrf_token %}
+                <button class="btn xs danger-soft" type="submit">删除</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty">
+        <div class="icon"><svg><use href="#i-task"/></svg></div>
+        <h4>暂无借阅任务</h4>
+        <p>{% if request.user|has_perm:'task_add' %}发布一个任务，鼓励读者多读书{% else %}等待管理员发布新的借阅任务{% endif %}</p>
+    </div>
+</div>
+{% endif %}
+
+{% if request.user.is_manager and admin_rows %}
+<div class="card" style="margin-top:16px">
+    <div class="card-head"><h3>任务参与情况</h3><span class="spacer"></span><span class="sub">全体读者</span></div>
+    <div class="table-wrap">
+        <table class="data">
+            <thead><tr><th>任务</th><th>周期</th><th>目标</th><th class="numeric">参与人数</th><th class="numeric">已领奖</th><th>状态</th></tr></thead>
+            <tbody>
+            {% for row in admin_rows %}
+            <tr>
+                <td><strong>{{ row.task.title }}</strong></td>
+                <td>{{ row.task.start_date }} ~ {{ row.task.end_date }}</td>
+                <td>{{ row.task.target_count }} 册</td>
+                <td class="numeric">{{ row.total }}</td>
+                <td class="numeric">{{ row.claimed }}</td>
+                <td>{% if row.task.state == 'running' %}<span class="badge badge-success">进行中</span>{% else %}<span class="badge badge-muted">{{ row.task.state_text }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
